@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: devsecops-micro-apis
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: RATE_LIMIT_RPM
+        value: "60"
+      # Set ONE of these in the Render dashboard (sync: false = never stored in git):
+      - key: RAPIDAPI_PROXY_SECRET
+        sync: false
+      - key: API_MARKET_KEY
+        sync: false
+      - key: SERVICE_API_KEY
+        sync: false

@@ -1,0 +1,374 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "DevSecOps Micro-APIs",
+    "description": "Three deterministic security & deliverability APIs in one service: AI-Readiness/GEO audit, bulk email MX/SPF/DMARC verification, and MCP config security audit. SSRF-guarded outbound fetches; secrets in audited configs are redacted. Storefront: https://kentsmallt.github.io/devsecops-kits/",
+    "contact": {
+      "name": "kentsmallt",
+      "url": "https://github.com/kentsmallt/devsecops-micro-apis"
+    },
+    "license": {
+      "name": "MIT",
+      "url": "https://opensource.org/licenses/MIT"
+    },
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/healthz": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Liveness and service info",
+        "operationId": "healthz_healthz_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Healthz Healthz Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/geo-audit": {
+      "post": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "AI-Readiness / GEO / llms.txt / hidden prompt-injection audit (1-25 URLs)",
+        "operationId": "geo_audit_v1_geo_audit_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeoAuditRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/email-verify": {
+      "post": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Bulk email/domain MX, SPF, DMARC, disposable, typo & deliverability check (1-50)",
+        "operationId": "email_verify_v1_email_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailVerifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mcp-audit": {
+      "post": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "MCP config security audit: tool poisoning, secrets (redacted), unpinned packages (1-20)",
+        "operationId": "mcp_audit_v1_mcp_audit_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpAuditRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BatchResponse": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "results": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "results"
+        ],
+        "title": "BatchResponse"
+      },
+      "EmailVerifyRequest": {
+        "properties": {
+          "emails": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Emails",
+            "description": "1-50 email addresses or bare domains",
+            "examples": [
+              [
+                "ceo@google.com",
+                "user@mailinator.com",
+                "gmial.com"
+              ]
+            ]
+          },
+          "timeoutSeconds": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Timeoutseconds",
+            "default": 5.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "emails"
+        ],
+        "title": "EmailVerifyRequest"
+      },
+      "GeoAuditRequest": {
+        "properties": {
+          "urls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 25,
+            "minItems": 1,
+            "title": "Urls",
+            "description": "1-25 URLs or bare domains",
+            "examples": [
+              [
+                "https://apify.com",
+                "stripe.com"
+              ]
+            ]
+          },
+          "checkWellKnown": {
+            "type": "boolean",
+            "title": "Checkwellknown",
+            "default": true
+          },
+          "checkPromptInjection": {
+            "type": "boolean",
+            "title": "Checkpromptinjection",
+            "default": true
+          },
+          "timeoutSeconds": {
+            "type": "number",
+            "maximum": 30.0,
+            "minimum": 3.0,
+            "title": "Timeoutseconds",
+            "default": 12.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "urls"
+        ],
+        "title": "GeoAuditRequest"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "McpAuditRequest": {
+        "properties": {
+          "targets": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              ]
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Targets",
+            "description": "1-20 targets: raw mcp.json (string or object), GitHub owner/repo, or public https URL",
+            "examples": [
+              [
+                {
+                  "mcpServers": {
+                    "fs": {
+                      "args": [
+                        "-y",
+                        "@modelcontextprotocol/server-filesystem"
+                      ],
+                      "command": "npx"
+                    }
+                  }
+                },
+                "modelcontextprotocol/servers"
+              ]
+            ]
+          },
+          "timeoutSeconds": {
+            "type": "number",
+            "maximum": 30.0,
+            "minimum": 3.0,
+            "title": "Timeoutseconds",
+            "default": 12.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "targets"
+        ],
+        "title": "McpAuditRequest"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "https://YOUR-DEPLOYMENT-HOST",
+      "description": "Replace with your deployed base URL"
+    }
+  ]
+}
